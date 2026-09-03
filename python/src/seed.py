@@ -14,7 +14,7 @@ from rich.progress import (
 )
 
 from src.config import DatabaseConfig, get_db_config
-from src.db import create_secondary_indexes, init_schema
+from src.db import create_secondary_indexes, init_schema, record_benchmark_run
 from src.utils import ThroughputTracker, generate_synthetic_invoices_tsv
 
 console = Console()
@@ -125,6 +125,17 @@ def run_seed(
 
     total_time = time.time() - start_time
     final_ops = total / total_time if total_time > 0 else 0
+
+    record_benchmark_run(
+        config=config,
+        engine="python",
+        phase="seed",
+        total_records=total,
+        workers=workers,
+        batch_size=batch_size,
+        duration_seconds=total_time,
+        avg_ops_per_sec=final_ops,
+    )
 
     console.print(
         f"[bold green]Seeding completed in {total_time:.2f}s ({final_ops:,.0f} ops/sec avg)[/bold green]"

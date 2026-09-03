@@ -1,0 +1,281 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "🏁 Go vs Python Performans Karşılaştırması",
+      "type": "row"
+    },
+    {
+      "id": 1,
+      "title": "Seeder Hızı (Ops/sec) - Go vs Python",
+      "type": "bargauge",
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 1 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'seed' ORDER BY engine, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 20000 },
+              { "color": "green", "value": 50000 }
+            ]
+          }
+        }
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Processor Hızı (Ops/sec) - Go vs Python",
+      "type": "bargauge",
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 1 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'process' ORDER BY engine, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 15000 },
+              { "color": "green", "value": 40000 }
+            ]
+          }
+        }
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Seeding Süresi (Saniye - Düşük İyidir)",
+      "type": "bargauge",
+      "gridPos": { "h": 7, "w": 6, "x": 12, "y": 1 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'seed' ORDER BY engine, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Processing Süresi (Saniye - Düşük İyidir)",
+      "type": "bargauge",
+      "gridPos": { "h": 7, "w": 6, "x": 18, "y": 1 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'process' ORDER BY engine, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Tüm Benchmark Çalıştırmaları Geçmişi",
+      "type": "table",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(engine) AS \"Motor\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt Sayısı\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\" FROM benchmark_runs ORDER BY created_at DESC LIMIT 50;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "id": 101,
+      "title": "📊 Veritabanı ve Partition Durumu (Canlı)",
+      "type": "row"
+    },
+    {
+      "id": 6,
+      "title": "Toplam Fatura",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 16 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "blue", "mode": "fixed" }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "İşlenen (PROCESSED)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 16 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PROCESSED';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "green", "mode": "fixed" }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Bekleyen (PENDING)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PENDING';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "orange", "mode": "fixed" }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Uyuşmazlık (MISMATCH)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'MISMATCH_FLAGGED';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "red", "mode": "fixed" }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Partition Başına Fatura Dağılımı (Hash Dengesi)",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT tableoid::regclass::text AS metric, count(*) AS value FROM invoices GROUP BY tableoid ORDER BY tableoid::regclass::text;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineWidth": 1
+          }
+        }
+      },
+      "options": {
+        "orientation": "auto",
+        "showValue": "auto",
+        "stacking": "none"
+      }
+    }
+  ],
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["invoice", "benchmark", "go", "python"],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Invoice System - Go vs Python Benchmark & Live Monitor",
+  "uid": "invoice-benchmark-dashboard",
+  "version": 1,
+  "refresh": "5s"
+}

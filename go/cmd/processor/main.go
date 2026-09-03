@@ -255,6 +255,8 @@ func main() {
 	totalDuration := time.Since(startTime)
 	avgOps := float64(totalPending) / totalDuration.Seconds()
 
+	_ = db.RecordBenchmarkRun(ctx, pool, "go", "process", totalPending, workers, batchSize, totalDuration.Seconds(), avgOps)
+
 	fmt.Printf("\n\033[1;32mProcessing completed in %.2fs (%.0f ops/sec avg)\033[0m\n",
 		totalDuration.Seconds(), avgOps)
 	fmt.Printf("Status breakdown: \033[32mPROCESSED: %d\033[0m | \033[31mMISMATCH: %d\033[0m\n",

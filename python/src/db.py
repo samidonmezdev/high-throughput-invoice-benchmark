@@ -84,3 +84,44 @@ def get_partition_names(config: Optional[DatabaseConfig] = None) -> List[str]:
             cur.execute(query)
             rows = cur.fetchall()
             return [r[0] for r in rows]
+
+
+def record_benchmark_run(
+    config: Optional[DatabaseConfig],
+    engine: str,
+    phase: str,
+    total_records: int,
+    workers: int,
+    batch_size: int,
+    duration_seconds: float,
+    avg_ops_per_sec: float,
+) -> None:
+    if config is None:
+        config = get_db_config()
+
+    query = """
+    INSERT INTO benchmark_runs (
+        id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec
+    ) VALUES (
+        gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s
+    );
+    """
+    try:
+        with get_connection(config) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    query,
+                    (
+                        engine,
+                        phase,
+                        total_records,
+                        workers,
+                        batch_size,
+                        round(duration_seconds, 3),
+                        round(avg_ops_per_sec, 2),
+                    ),
+                )
+            conn.commit()
+    except Exception:
+        pass
+

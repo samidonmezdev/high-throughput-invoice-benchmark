@@ -15,7 +15,7 @@ from rich.progress import (
 )
 
 from src.config import DatabaseConfig, get_db_config
-from src.db import get_partition_names
+from src.db import get_partition_names, record_benchmark_run
 from src.utils import ThroughputTracker, calculate_invoice_taxes
 
 console = Console()
@@ -206,6 +206,17 @@ def run_processor(workers: int, batch_size: int, config: DatabaseConfig):
 
     total_time = time.time() - start_time
     avg_ops = total_pending / total_time if total_time > 0 else 0
+
+    record_benchmark_run(
+        config=config,
+        engine="python",
+        phase="process",
+        total_records=total_pending,
+        workers=workers,
+        batch_size=batch_size,
+        duration_seconds=total_time,
+        avg_ops_per_sec=avg_ops,
+    )
 
     console.print(
         f"[bold green]Processing completed in {total_time:.2f}s ({avg_ops:,.0f} ops/sec avg)[/bold green]"

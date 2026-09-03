@@ -160,3 +160,26 @@ func GetPartitionNames(ctx context.Context, pool *pgxpool.Pool) ([]string, error
 	}
 	return partitionNames, rows.Err()
 }
+
+func RecordBenchmarkRun(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	engine string,
+	phase string,
+	totalRecords int64,
+	workers int,
+	batchSize int,
+	durationSeconds float64,
+	avgOpsPerSec float64,
+) error {
+	query := `
+	INSERT INTO benchmark_runs (
+		id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec
+	) VALUES (
+		gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7
+	);
+	`
+	_, err := pool.Exec(ctx, query, engine, phase, totalRecords, workers, batchSize, durationSeconds, avgOpsPerSec)
+	return err
+}
+

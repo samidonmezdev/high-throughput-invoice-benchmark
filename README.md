@@ -136,3 +136,30 @@ SELECT
 FROM invoices
 GROUP BY status;
 ```
+
+---
+
+## 📈 Grafana ile Canlı İzleme ve Go vs Python Karşılaştırması
+
+Hem Python hem de Go motorları her `seed` ve `processor` çalıştırmasında elde ettikleri süre, ortalama ops/sn ve worker metriklerini `benchmark_runs` tablosuna otomatik olarak kaydeder.
+
+### 1. Grafana'yı Başlatma
+
+```bash
+docker compose -f monitoring/docker-compose.yml up -d
+```
+
+### 2. Dashboard'a Erişim
+
+- Tarayıcınızda açın: **`http://localhost:3000`**
+- Giriş formu kapalıdır; doğrudan yönetici yetkisiyle dashboard açılır.
+- Hazır dashboard: **`Invoice System - Go vs Python Benchmark & Live Monitor`**
+
+### 3. Dashboard İçeriği
+
+- **Go vs Python Seeder Hızı (Ops/sec):** İki dilin veri basma hızlarının yan yana karşılaştırması.
+- **Go vs Python Processor Hızı (Ops/sec):** İki dilin hesaplama ve güncelleme hızlarının yan yana karşılaştırması.
+- **İşlem Süresi (Saniye):** 1 milyon fatura için geçen süre (Go vs Python).
+- **Benchmark Geçmişi Tablosu:** Geçmiş tüm çalıştırmaların dil, aşama, worker, batch ve ops/sn bazlı dökümü.
+- **Canlı Veritabanı Durumu:** Anlık `PROCESSED`, `PENDING`, `MISMATCH_FLAGGED` sayıları ve 16 partition arasındaki hash dağılım dengesi.
+

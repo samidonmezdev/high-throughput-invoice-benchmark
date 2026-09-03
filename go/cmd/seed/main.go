@@ -139,6 +139,8 @@ func main() {
 	totalDuration := time.Since(startTime)
 	finalAvgOps := float64(total) / totalDuration.Seconds()
 
+	_ = db.RecordBenchmarkRun(ctx, pool, "go", "seed", total, workers, batchSize, totalDuration.Seconds(), finalAvgOps)
+
 	fmt.Printf("\n\033[1;32mSeeding completed in %.2fs (%.0f ops/sec avg)\033[0m\n",
 		totalDuration.Seconds(), finalAvgOps)
 
