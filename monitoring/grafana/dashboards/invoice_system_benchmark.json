@@ -8,37 +8,489 @@
   "id": null,
   "links": [],
   "liveNow": false,
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "invoice",
+    "benchmark",
+    "go",
+    "python",
+    "rust",
+    "analytics"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Invoice System - Go vs Python vs Rust Benchmark & Live Monitor",
+  "uid": "invoice-benchmark-dashboard",
+  "version": 10,
+  "templating": {
+    "list": [
+      {
+        "allValue": "all",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "all"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PostgreSQL-Invoicedb"
+        },
+        "definition": "SELECT DISTINCT engine FROM benchmark_runs ORDER BY engine;",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Motor (Engine)",
+        "multi": false,
+        "name": "engine",
+        "options": [],
+        "query": "SELECT DISTINCT engine FROM benchmark_runs ORDER BY engine;",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": "all",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "all"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PostgreSQL-Invoicedb"
+        },
+        "definition": "SELECT DISTINCT total_records::text FROM benchmark_runs ORDER BY total_records::text DESC;",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Kayıt Hacmi",
+        "multi": false,
+        "name": "total_records",
+        "options": [],
+        "query": "SELECT DISTINCT total_records::text FROM benchmark_runs ORDER BY total_records::text DESC;",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 2,
+        "type": "query"
+      }
+    ]
+  },
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 10,
+      "title": "⏱️ Canlı İşleme İlerlemesi ve Sistem Durumu",
+      "type": "row"
+    },
+    {
+      "id": 20,
+      "title": "Fatura İşleme Tamamlanma Oranı (%)",
+      "type": "gauge",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND((COUNT(*) FILTER (WHERE status = 'PROCESSED') * 100.0 / NULLIF(COUNT(*), 0)), 2), 0) AS value FROM invoices;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 30
+              },
+              {
+                "color": "#6ED0E0",
+                "value": 70
+              },
+              {
+                "color": "green",
+                "value": 100
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      }
+    },
+    {
+      "id": 21,
+      "title": "İşlenen Fatura (PROCESSED)",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PROCESSED';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "unit": "locale"
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Bekleyen Fatura (PENDING)",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PENDING';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          },
+          "unit": "locale"
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Uyuşmazlık / Hata (MISMATCH)",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'MISMATCH_FLAGGED';",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "red",
+            "mode": "fixed"
+          },
+          "unit": "locale"
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "id": 30,
+      "title": "📈 Testlerin Tarihsel İlerlemesi & Trend Analizi",
+      "type": "row"
+    },
+    {
+      "id": 31,
+      "title": "Tarihsel İşlem Hızı İlerlemesi (Ops/sn - Seed & Process)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"time\", avg_ops_per_sec AS \"value\", CONCAT(UPPER(engine), ' - ', UPPER(phase)) AS \"metric\" FROM benchmark_runs WHERE ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at ASC;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always"
+          },
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "metric"
+            ]
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "Tarihsel Süre & Zirve RAM Tüketim Trendi",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"time\", duration_seconds AS \"value\", CONCAT(UPPER(engine), ' (', UPPER(phase), ' Süre - s)') AS \"metric\" FROM benchmark_runs WHERE ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at ASC;",
+          "refId": "A"
+        },
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"time\", peak_memory_mb AS \"value\", CONCAT(UPPER(engine), ' (', UPPER(phase), ' RAM - MB)') AS \"metric\" FROM benchmark_runs WHERE peak_memory_mb > 0 AND ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at ASC;",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always"
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "metric"
+            ]
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
       "id": 100,
-      "title": "🏁 Go vs Python vs Rust Performans & Kaynak Karşılaştırması",
+      "title": "🏁 Go vs Python vs Rust Genel Karşılaştırma",
       "type": "row"
     },
     {
       "id": 1,
-      "title": "Seeder Hızı (Ops/sec) - Go vs Python vs Rust",
+      "title": "Seeder Hızı (Ops/sec) - Son Test",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 1 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 17
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'seed' ORDER BY engine, created_at DESC) sub;",
+          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'seed' AND ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "ops",
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "yellow", "value": 20000 },
-              { "color": "green", "value": 50000 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50000
+              },
+              {
+                "color": "green",
+                "value": 100000
+              }
             ]
           }
         }
@@ -51,27 +503,46 @@
     },
     {
       "id": 2,
-      "title": "Processor Hızı (Ops/sec) - Go vs Python vs Rust",
+      "title": "Processor Hızı (Ops/sec) - Son Test",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 1 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 17
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'process' ORDER BY engine, created_at DESC) sub;",
+          "rawSql": "SELECT UPPER(engine) AS metric, ROUND(avg_ops_per_sec, 0) AS value FROM (SELECT DISTINCT ON (engine) engine, avg_ops_per_sec, created_at FROM benchmark_runs WHERE phase = 'process' AND ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "ops",
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "yellow", "value": 15000 },
-              { "color": "green", "value": 40000 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 30000
+              },
+              {
+                "color": "green",
+                "value": 70000
+              }
             ]
           }
         }
@@ -86,19 +557,29 @@
       "id": 3,
       "title": "Seeding Süresi (Saniye - Düşük İyidir)",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 17
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'seed' ORDER BY engine, created_at DESC) sub;",
+          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'seed' AND ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "color": { "mode": "palette-classic" }
+          "color": {
+            "mode": "palette-classic"
+          }
         }
       },
       "options": {
@@ -110,19 +591,29 @@
       "id": 4,
       "title": "Processing Süresi (Saniye - Düşük İyidir)",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 17
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'process' ORDER BY engine, created_at DESC) sub;",
+          "rawSql": "SELECT UPPER(engine) AS metric, duration_seconds AS value FROM (SELECT DISTINCT ON (engine) engine, duration_seconds, created_at FROM benchmark_runs WHERE phase = 'process' AND ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "color": { "mode": "palette-classic" }
+          "color": {
+            "mode": "palette-classic"
+          }
         }
       },
       "options": {
@@ -134,19 +625,29 @@
       "id": 11,
       "title": "Tepe RAM Tüketimi (MB - Düşük İyidir)",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 7 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CONCAT(UPPER(engine), ' - ', UPPER(phase)) AS metric, peak_memory_mb AS value FROM (SELECT DISTINCT ON (engine, phase) engine, phase, peak_memory_mb, created_at FROM benchmark_runs ORDER BY engine, phase, created_at DESC) sub;",
+          "rawSql": "SELECT CONCAT(UPPER(engine), ' - ', UPPER(phase)) AS metric, peak_memory_mb AS value FROM (SELECT DISTINCT ON (engine, phase) engine, phase, peak_memory_mb, created_at FROM benchmark_runs WHERE ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, phase, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "decmbytes",
-          "color": { "mode": "palette-classic" }
+          "color": {
+            "mode": "palette-classic"
+          }
         }
       },
       "options": {
@@ -158,19 +659,29 @@
       "id": 12,
       "title": "Ortalama CPU Kullanımı (%)",
       "type": "bargauge",
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 7 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CONCAT(UPPER(engine), ' - ', UPPER(phase)) AS metric, avg_cpu_percent AS value FROM (SELECT DISTINCT ON (engine, phase) engine, phase, avg_cpu_percent, created_at FROM benchmark_runs ORDER BY engine, phase, created_at DESC) sub;",
+          "rawSql": "SELECT CONCAT(UPPER(engine), ' - ', UPPER(phase)) AS metric, avg_cpu_percent AS value FROM (SELECT DISTINCT ON (engine, phase) engine, phase, avg_cpu_percent, created_at FROM benchmark_runs WHERE ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY engine, phase, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "color": { "mode": "palette-classic" }
+          "color": {
+            "mode": "palette-classic"
+          }
         }
       },
       "options": {
@@ -179,15 +690,209 @@
       }
     },
     {
-      "id": 5,
-      "title": "Tüm Benchmark Çalıştırmaları Geçmişi",
-      "type": "table",
-      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 13 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 200,
+      "title": "🦀 Rust Performans & Kaynak Detayları",
+      "type": "row"
+    },
+    {
+      "id": 201,
+      "title": "Rust Seeder Hızı (Ops/sn)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 0,
+        "y": 30
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(engine) AS \"Motor\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\", ROUND(peak_memory_mb, 1) AS \"RAM (MB)\", ROUND(avg_cpu_percent, 1) AS \"CPU (%)\" FROM benchmark_runs ORDER BY created_at DESC LIMIT 50;",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'rust' AND phase = 'seed' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 202,
+      "title": "Rust Processor Hızı (Ops/sn)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 5,
+        "y": 30
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'rust' AND phase = 'process' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 203,
+      "title": "Rust Süreler (Seed & Process)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 10,
+        "y": 30
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CONCAT(UPPER(phase), ': ', duration_seconds, 's') AS value FROM (SELECT DISTINCT ON (phase) phase, duration_seconds, created_at FROM benchmark_runs WHERE engine = 'rust' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY phase, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 204,
+      "title": "Rust Tepe RAM (MB)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 14,
+        "y": 30
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT peak_memory_mb AS value FROM benchmark_runs WHERE engine = 'rust' AND peak_memory_mb > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 205,
+      "title": "Rust Ortalama CPU (%)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 19,
+        "y": 30
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT avg_cpu_percent AS value FROM benchmark_runs WHERE engine = 'rust' AND avg_cpu_percent > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "fixedColor": "yellow",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 206,
+      "title": "🦀 Rust Tüm Test Geçmişi",
+      "type": "table",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\", ROUND(peak_memory_mb, 1) AS \"RAM (MB)\", ROUND(avg_cpu_percent, 1) AS \"CPU (%)\" FROM benchmark_runs WHERE engine = 'rust' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 30;",
           "refId": "A"
         }
       ],
@@ -202,93 +907,462 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 },
-      "id": 101,
-      "title": "📊 Veritabanı ve Partition Durumu (Canlı)",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "id": 300,
+      "title": "🐹 Go (Golang) Performans & Kaynak Detayları",
       "type": "row"
     },
     {
-      "id": 6,
-      "title": "Toplam Fatura",
+      "id": 301,
+      "title": "Go (Golang) Seeder Hızı (Ops/sn)",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 21 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 0,
+        "y": 44
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS value FROM invoices;",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'go' AND phase = 'seed' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "blue", "mode": "fixed" }
+          "unit": "ops",
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          }
         }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
       }
     },
     {
-      "id": 7,
-      "title": "İşlenen (PROCESSED)",
+      "id": 302,
+      "title": "Go (Golang) Processor Hızı (Ops/sn)",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 21 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 5,
+        "y": 44
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PROCESSED';",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'go' AND phase = 'process' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "green", "mode": "fixed" }
+          "unit": "ops",
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          }
         }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
       }
     },
     {
-      "id": 8,
-      "title": "Bekleyen (PENDING)",
+      "id": 303,
+      "title": "Go (Golang) Süreler (Seed & Process)",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 21 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 10,
+        "y": 44
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'PENDING';",
+          "rawSql": "SELECT CONCAT(UPPER(phase), ': ', duration_seconds, 's') AS value FROM (SELECT DISTINCT ON (phase) phase, duration_seconds, created_at FROM benchmark_runs WHERE engine = 'go' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY phase, created_at DESC) sub;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "orange", "mode": "fixed" }
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          }
         }
+      },
+      "options": {
+        "colorMode": "value",
+        "textMode": "value_and_name"
       }
     },
     {
-      "id": 9,
-      "title": "Uyuşmazlık (MISMATCH)",
+      "id": 304,
+      "title": "Go (Golang) Tepe RAM (MB)",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 21 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 14,
+        "y": 44
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS value FROM invoices WHERE status = 'MISMATCH_FLAGGED';",
+          "rawSql": "SELECT peak_memory_mb AS value FROM benchmark_runs WHERE engine = 'go' AND peak_memory_mb > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "red", "mode": "fixed" }
+          "unit": "decmbytes",
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 305,
+      "title": "Go (Golang) Ortalama CPU (%)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 19,
+        "y": 44
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT avg_cpu_percent AS value FROM benchmark_runs WHERE engine = 'go' AND avg_cpu_percent > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "fixedColor": "yellow",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 306,
+      "title": "🐹 Go (Golang) Tüm Test Geçmişi",
+      "type": "table",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 49
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\", ROUND(peak_memory_mb, 1) AS \"RAM (MB)\", ROUND(avg_cpu_percent, 1) AS \"CPU (%)\" FROM benchmark_runs WHERE engine = 'go' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 30;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
         }
       }
     },
     {
-      "id": 10,
-      "title": "Partition Başına Fatura Dağılımı (Hash Dengesi)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 57
+      },
+      "id": 400,
+      "title": "🐍 Python Performans & Kaynak Detayları",
+      "type": "row"
+    },
+    {
+      "id": 401,
+      "title": "Python Seeder Hızı (Ops/sn)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 0,
+        "y": 58
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'python' AND phase = 'seed' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 402,
+      "title": "Python Processor Hızı (Ops/sn)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 5,
+        "y": 58
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT ROUND(avg_ops_per_sec, 0) AS value FROM benchmark_runs WHERE engine = 'python' AND phase = 'process' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 403,
+      "title": "Python Süreler (Seed & Process)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 10,
+        "y": 58
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CONCAT(UPPER(phase), ': ', duration_seconds, 's') AS value FROM (SELECT DISTINCT ON (phase) phase, duration_seconds, created_at FROM benchmark_runs WHERE engine = 'python' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY phase, created_at DESC) sub;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 404,
+      "title": "Python Tepe RAM (MB)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 14,
+        "y": 58
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT peak_memory_mb AS value FROM benchmark_runs WHERE engine = 'python' AND peak_memory_mb > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 405,
+      "title": "Python Ortalama CPU (%)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 19,
+        "y": 58
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT avg_cpu_percent AS value FROM benchmark_runs WHERE engine = 'python' AND avg_cpu_percent > 0 AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "fixedColor": "yellow",
+            "mode": "fixed"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 406,
+      "title": "🐍 Python Tüm Test Geçmişi",
+      "type": "table",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\", ROUND(peak_memory_mb, 1) AS \"RAM (MB)\", ROUND(avg_cpu_percent, 1) AS \"CPU (%)\" FROM benchmark_runs WHERE engine = 'python' AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 30;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 71
+      },
+      "id": 500,
+      "title": "📊 Canlı Veritabanı ve Partition Dağılımı (Hash Dengesi)",
+      "type": "row"
+    },
+    {
+      "id": 501,
+      "title": "Partition Başına Fatura Dağılımı (16 Partition Hash Dengesi)",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 25 },
-      "datasource": { "type": "postgres", "uid": "PostgreSQL-Invoicedb" },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 72
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
       "targets": [
         {
           "format": "table",
@@ -298,7 +1372,9 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "fillOpacity": 80,
             "gradientMode": "none",
@@ -311,21 +1387,36 @@
         "showValue": "auto",
         "stacking": "none"
       }
+    },
+    {
+      "id": 502,
+      "title": "Tüm Diller Benchmark Çalıştırmaları Geçmişi",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 80
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PostgreSQL-Invoicedb"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"Zaman\", UPPER(engine) AS \"Motor\", UPPER(phase) AS \"Aşama\", total_records AS \"Kayıt\", workers AS \"Workers\", batch_size AS \"Batch\", duration_seconds AS \"Süre (s)\", ROUND(avg_ops_per_sec, 0) AS \"Ops/sn\", ROUND(peak_memory_mb, 1) AS \"RAM (MB)\", ROUND(avg_cpu_percent, 1) AS \"CPU (%)\" FROM benchmark_runs WHERE ('$engine' = 'all' OR engine = '$engine') AND ('$total_records' = 'all' OR total_records::text = '$total_records') ORDER BY created_at DESC LIMIT 50;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        }
+      }
     }
-  ],
-  "refresh": "5s",
-  "schemaVersion": 38,
-  "style": "dark",
-  "tags": ["invoice", "benchmark", "go", "python", "rust"],
-  "time": {
-    "from": "now-6h",
-    "to": "now"
-  },
-  "timepicker": {
-    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"]
-  },
-  "timezone": "browser",
-  "title": "Invoice System - Go vs Python vs Rust Benchmark & Live Monitor",
-  "uid": "invoice-benchmark-dashboard",
-  "version": 4
+  ]
 }
