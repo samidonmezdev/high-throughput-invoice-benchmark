@@ -2,6 +2,7 @@ apiVersion: 1
 
 datasources:
   - name: PostgreSQL-Invoicedb
+    uid: PostgreSQL-Invoicedb
     type: postgres
     access: proxy
     url: postgres:5432

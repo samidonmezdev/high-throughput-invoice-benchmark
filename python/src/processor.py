@@ -16,7 +16,7 @@ from rich.progress import (
 
 from src.config import DatabaseConfig, get_db_config
 from src.db import get_partition_names, record_benchmark_run
-from src.utils import ThroughputTracker, calculate_invoice_taxes
+from src.utils import ResourceMonitor, ThroughputTracker, apply_cpu_constraint, calculate_invoice_taxes
 
 console = Console()
 
@@ -121,7 +121,11 @@ def partition_worker(
         progress_queue.put(None)
 
 
-def run_processor(workers: int, batch_size: int, config: DatabaseConfig):
+def run_processor(workers: int, batch_size: int, config: DatabaseConfig, max_cpus: int = 0):
+    if max_cpus > 0:
+        constrained = apply_cpu_constraint(max_cpus)
+        console.print(f"[yellow]Constrained execution to {constrained} CPU core(s).[/yellow]")
+
     console.print(
         f"[bold cyan]Starting Partition-Parallel Invoice Calculation Engine[/bold cyan]"
     )
@@ -154,6 +158,9 @@ def run_processor(workers: int, batch_size: int, config: DatabaseConfig):
     if total_pending == 0:
         console.print("[yellow]No pending invoices found to process.[/yellow]")
         return
+
+    monitor = ResourceMonitor()
+    monitor.start()
 
     tracker = ThroughputTracker(total_pending)
     progress_queue = mp.Queue()
@@ -206,6 +213,7 @@ def run_processor(workers: int, batch_size: int, config: DatabaseConfig):
 
     total_time = time.time() - start_time
     avg_ops = total_pending / total_time if total_time > 0 else 0
+    peak_mem, avg_cpu = monitor.stop()
 
     record_benchmark_run(
         config=config,
@@ -216,10 +224,15 @@ def run_processor(workers: int, batch_size: int, config: DatabaseConfig):
         batch_size=batch_size,
         duration_seconds=total_time,
         avg_ops_per_sec=avg_ops,
+        peak_memory_mb=peak_mem,
+        avg_cpu_percent=avg_cpu,
     )
 
     console.print(
         f"[bold green]Processing completed in {total_time:.2f}s ({avg_ops:,.0f} ops/sec avg)[/bold green]"
+    )
+    console.print(
+        f"Resources: Peak RAM: [bold cyan]{peak_mem:.1f} MB[/bold cyan] | Avg CPU: [bold cyan]{avg_cpu:.1f}%[/bold cyan]"
     )
     console.print(
         f"Status breakdown: [green]PROCESSED: {total_processed:,}[/green] | [red]MISMATCH: {total_mismatches:,}[/red]"
@@ -243,10 +256,22 @@ def main():
         default=10000,
         help="Batch size per streaming fetch and update",
     )
+    parser.add_argument(
+        "--max-cpus",
+        type=int,
+        default=0,
+        help="Limit execution to N CPU cores",
+    )
 
     args = parser.parse_args()
-    run_processor(workers=args.workers, batch_size=args.batch_size, config=cfg)
+    run_processor(
+        workers=args.workers,
+        batch_size=args.batch_size,
+        config=cfg,
+        max_cpus=args.max_cpus,
+    )
 
 
 if __name__ == "__main__":
     main()
+

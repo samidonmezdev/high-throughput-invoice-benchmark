@@ -171,15 +171,17 @@ func RecordBenchmarkRun(
 	batchSize int,
 	durationSeconds float64,
 	avgOpsPerSec float64,
+	peakMemoryMB float64,
+	avgCPUPercent float64,
 ) error {
 	query := `
 	INSERT INTO benchmark_runs (
-		id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec
+		id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec, peak_memory_mb, avg_cpu_percent
 	) VALUES (
-		gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7
+		gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9
 	);
 	`
-	_, err := pool.Exec(ctx, query, engine, phase, totalRecords, workers, batchSize, durationSeconds, avgOpsPerSec)
+	_, err := pool.Exec(ctx, query, engine, phase, totalRecords, workers, batchSize, durationSeconds, avgOpsPerSec, peakMemoryMB, avgCPUPercent)
 	return err
 }
 

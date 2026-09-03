@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 	"sync"
 	"time"
 
@@ -21,6 +22,7 @@ func main() {
 	totalFlag := flag.Int64("total", 1000000, "Total invoices to seed")
 	workersFlag := flag.Int("workers", cfg.DefaultWorkers, "Parallel worker goroutines")
 	batchFlag := flag.Int("batch", cfg.DefaultBatchSize, "Batch size per CopyFrom")
+	maxCPUsFlag := flag.Int("max-cpus", 0, "Limit execution to N CPU cores")
 	dropSchemaFlag := flag.Bool("drop-schema", false, "Drop and recreate partitioned tables")
 	deferIndexesFlag := flag.Bool("defer-indexes", false, "Create secondary indexes after seeding")
 	flag.Parse()
@@ -28,8 +30,14 @@ func main() {
 	total := *totalFlag
 	workers := *workersFlag
 	batchSize := *batchFlag
+	maxCPUs := *maxCPUsFlag
 	dropSchema := *dropSchemaFlag
 	deferIndexes := *deferIndexesFlag
+
+	if maxCPUs > 0 {
+		runtime.GOMAXPROCS(maxCPUs)
+		fmt.Printf("\033[33mConstrained Go runtime to %d CPU core(s).\033[0m\n", maxCPUs)
+	}
 
 	fmt.Println("\033[1;36mStarting High-Throughput Seeder (Go Engine)\033[0m")
 	fmt.Printf("Target Total: \033[1;33m%d\033[0m | Workers: \033[1;32m%d\033[0m | Batch Size: \033[1m%d\033[0m\n",
@@ -87,6 +95,7 @@ func main() {
 	perWorker := total / int64(workers)
 	remainder := total % int64(workers)
 
+	monitor := invoices.NewResourceMonitor()
 	startTime := time.Now()
 	var wg sync.WaitGroup
 
@@ -138,11 +147,13 @@ func main() {
 
 	totalDuration := time.Since(startTime)
 	finalAvgOps := float64(total) / totalDuration.Seconds()
+	peakMem, avgCPU := monitor.Stop()
 
-	_ = db.RecordBenchmarkRun(ctx, pool, "go", "seed", total, workers, batchSize, totalDuration.Seconds(), finalAvgOps)
+	_ = db.RecordBenchmarkRun(ctx, pool, "go", "seed", total, workers, batchSize, totalDuration.Seconds(), finalAvgOps, peakMem, avgCPU)
 
 	fmt.Printf("\n\033[1;32mSeeding completed in %.2fs (%.0f ops/sec avg)\033[0m\n",
 		totalDuration.Seconds(), finalAvgOps)
+	fmt.Printf("Resources: Peak RAM: \033[1;36m%.1f MB\033[0m | Avg CPU: \033[1;36m%.1f%%\033[0m\n", peakMem, avgCPU)
 
 	if deferIndexes {
 		fmt.Println("\033[36mBuilding secondary indexes concurrently...\033[0m")

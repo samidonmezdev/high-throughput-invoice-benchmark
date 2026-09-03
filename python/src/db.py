@@ -95,15 +95,17 @@ def record_benchmark_run(
     batch_size: int,
     duration_seconds: float,
     avg_ops_per_sec: float,
+    peak_memory_mb: float = 0.0,
+    avg_cpu_percent: float = 0.0,
 ) -> None:
     if config is None:
         config = get_db_config()
 
     query = """
     INSERT INTO benchmark_runs (
-        id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec
+        id, engine, phase, total_records, workers, batch_size, duration_seconds, avg_ops_per_sec, peak_memory_mb, avg_cpu_percent
     ) VALUES (
-        gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s
+        gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s
     );
     """
     try:
@@ -119,6 +121,8 @@ def record_benchmark_run(
                         batch_size,
                         round(duration_seconds, 3),
                         round(avg_ops_per_sec, 2),
+                        round(peak_memory_mb, 2),
+                        round(avg_cpu_percent, 2),
                     ),
                 )
             conn.commit()

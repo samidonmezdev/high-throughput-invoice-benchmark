@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,10 +28,17 @@ func main() {
 
 	workersFlag := flag.Int("workers", cfg.DefaultWorkers, "Number of worker goroutines")
 	batchFlag := flag.Int("batch", 10000, "Batch size per cursor fetch and update")
+	maxCPUsFlag := flag.Int("max-cpus", 0, "Limit execution to N CPU cores")
 	flag.Parse()
 
 	workers := *workersFlag
 	batchSize := *batchFlag
+	maxCPUs := *maxCPUsFlag
+
+	if maxCPUs > 0 {
+		runtime.GOMAXPROCS(maxCPUs)
+		fmt.Printf("\033[33mConstrained Go runtime to %d CPU core(s).\033[0m\n", maxCPUs)
+	}
 
 	fmt.Println("\033[1;36mStarting Partition-Parallel Invoice Calculation Engine (Go Engine)\033[0m")
 
@@ -105,6 +113,7 @@ func main() {
 		}
 	}()
 
+	monitor := invoices.NewResourceMonitor()
 	startTime := time.Now()
 	var wg sync.WaitGroup
 
@@ -254,11 +263,13 @@ func main() {
 
 	totalDuration := time.Since(startTime)
 	avgOps := float64(totalPending) / totalDuration.Seconds()
+	peakMem, avgCPU := monitor.Stop()
 
-	_ = db.RecordBenchmarkRun(ctx, pool, "go", "process", totalPending, workers, batchSize, totalDuration.Seconds(), avgOps)
+	_ = db.RecordBenchmarkRun(ctx, pool, "go", "process", totalPending, workers, batchSize, totalDuration.Seconds(), avgOps, peakMem, avgCPU)
 
 	fmt.Printf("\n\033[1;32mProcessing completed in %.2fs (%.0f ops/sec avg)\033[0m\n",
 		totalDuration.Seconds(), avgOps)
+	fmt.Printf("Resources: Peak RAM: \033[1;36m%.1f MB\033[0m | Avg CPU: \033[1;36m%.1f%%\033[0m\n", peakMem, avgCPU)
 	fmt.Printf("Status breakdown: \033[32mPROCESSED: %d\033[0m | \033[31mMISMATCH: %d\033[0m\n",
 		atomic.LoadInt64(&totalProcessed), atomic.LoadInt64(&totalMismatches))
 }

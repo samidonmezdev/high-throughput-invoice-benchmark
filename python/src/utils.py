@@ -1,6 +1,8 @@
 import io
 import json
+import os
 import random
+import threading
 import time
 import uuid
 from typing import Any, List, Tuple
@@ -113,3 +115,57 @@ class ThroughputTracker:
             "eta": eta_seconds,
             "progress_pct": (self.processed_count / self.target_total) * 100 if self.target_total > 0 else 100
         }
+
+
+class ResourceMonitor:
+    def __init__(self, interval: float = 0.05):
+        self.interval = interval
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(target=self._monitor, daemon=True)
+        self.peak_memory_mb = 0.0
+        self.cpu_samples: list[float] = []
+        self.parent_pid = os.getpid()
+
+    def start(self):
+        self.thread.start()
+
+    def stop(self) -> tuple[float, float]:
+        self.stop_event.set()
+        self.thread.join(timeout=2.0)
+        avg_cpu = (sum(self.cpu_samples) / len(self.cpu_samples)) if self.cpu_samples else 0.0
+        return self.peak_memory_mb, avg_cpu
+
+    def _monitor(self):
+        try:
+            import psutil
+            parent = psutil.Process(self.parent_pid)
+            while not self.stop_event.is_set():
+                try:
+                    procs = [parent] + parent.children(recursive=True)
+                    total_rss = sum(p.memory_info().rss for p in procs) / (1024 * 1024)
+                    if total_rss > self.peak_memory_mb:
+                        self.peak_memory_mb = total_rss
+
+                    total_cpu = sum(p.cpu_percent(interval=None) for p in procs)
+                    if total_cpu > 0:
+                        self.cpu_samples.append(total_cpu)
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+                time.sleep(self.interval)
+        except ImportError:
+            pass
+
+
+def apply_cpu_constraint(max_cpus: int) -> int:
+    """Restricts execution to max_cpus CPU cores."""
+    if max_cpus <= 0:
+        return os.cpu_count() or 4
+
+    available = os.cpu_count() or max_cpus
+    target = min(max_cpus, available)
+    try:
+        os.sched_setaffinity(0, list(range(target)))
+    except Exception:
+        pass
+    return target
+

@@ -15,7 +15,7 @@ from rich.progress import (
 
 from src.config import DatabaseConfig, get_db_config
 from src.db import create_secondary_indexes, init_schema, record_benchmark_run
-from src.utils import ThroughputTracker, generate_synthetic_invoices_tsv
+from src.utils import ResourceMonitor, ThroughputTracker, apply_cpu_constraint, generate_synthetic_invoices_tsv
 
 console = Console()
 
@@ -65,7 +65,12 @@ def run_seed(
     drop_schema: bool,
     defer_indexes: bool,
     config: DatabaseConfig,
+    max_cpus: int = 0,
 ):
+    if max_cpus > 0:
+        constrained = apply_cpu_constraint(max_cpus)
+        console.print(f"[yellow]Constrained execution to {constrained} CPU core(s).[/yellow]")
+
     console.print(f"[bold cyan]Starting High-Throughput Seeder[/bold cyan]")
     console.print(
         f"Target Total: [bold yellow]{total:,}[/bold yellow] | Workers: [bold green]{workers}[/bold green] | Batch Size: [bold]{batch_size:,}[/bold]"
@@ -79,6 +84,9 @@ def run_seed(
             config, partitions=config.default_partitions, drop_existing=True
         )
         console.print(f"[green]Created {len(partitions)} hash partitions.[/green]")
+
+    monitor = ResourceMonitor()
+    monitor.start()
 
     tracker = ThroughputTracker(total)
     progress_queue = mp.Queue()
@@ -125,6 +133,7 @@ def run_seed(
 
     total_time = time.time() - start_time
     final_ops = total / total_time if total_time > 0 else 0
+    peak_mem, avg_cpu = monitor.stop()
 
     record_benchmark_run(
         config=config,
@@ -135,10 +144,15 @@ def run_seed(
         batch_size=batch_size,
         duration_seconds=total_time,
         avg_ops_per_sec=final_ops,
+        peak_memory_mb=peak_mem,
+        avg_cpu_percent=avg_cpu,
     )
 
     console.print(
         f"[bold green]Seeding completed in {total_time:.2f}s ({final_ops:,.0f} ops/sec avg)[/bold green]"
+    )
+    console.print(
+        f"Resources: Peak RAM: [bold cyan]{peak_mem:.1f} MB[/bold cyan] | Avg CPU: [bold cyan]{avg_cpu:.1f}%[/bold cyan]"
     )
 
     if defer_indexes:
@@ -166,6 +180,12 @@ def main():
         help="Batch size per copy",
     )
     parser.add_argument(
+        "--max-cpus",
+        type=int,
+        default=0,
+        help="Limit execution to N CPU cores",
+    )
+    parser.add_argument(
         "--drop-schema",
         action="store_true",
         help="Drop and recreate partitioned tables",
@@ -184,8 +204,10 @@ def main():
         drop_schema=args.drop_schema,
         defer_indexes=args.defer_indexes,
         config=cfg,
+        max_cpus=args.max_cpus,
     )
 
 
 if __name__ == "__main__":
     main()
+

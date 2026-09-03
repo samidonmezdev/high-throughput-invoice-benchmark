@@ -2,6 +2,7 @@ package invoices
 
 import (
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -79,4 +80,38 @@ func (t *ThroughputTracker) Update(count int64) Stats {
 		ETA:         eta,
 		ProgressPct: progressPct,
 	}
+}
+
+type ResourceMonitor struct {
+	startTime  time.Time
+	startUsage syscall.Rusage
+}
+
+func NewResourceMonitor() *ResourceMonitor {
+	var usage syscall.Rusage
+	_ = syscall.Getrusage(syscall.RUSAGE_SELF, &usage)
+	return &ResourceMonitor{
+		startTime:  time.Now(),
+		startUsage: usage,
+	}
+}
+
+func (m *ResourceMonitor) Stop() (peakMemoryMB float64, avgCPUPercent float64) {
+	elapsed := time.Since(m.startTime).Seconds()
+	var usage syscall.Rusage
+	_ = syscall.Getrusage(syscall.RUSAGE_SELF, &usage)
+
+	// In Linux, Maxrss is reported in kilobytes
+	peakMemoryMB = float64(usage.Maxrss) / 1024.0
+
+	startCPUTime := float64(m.startUsage.Utime.Sec) + float64(m.startUsage.Utime.Usec)/1e6 +
+		float64(m.startUsage.Stime.Sec) + float64(m.startUsage.Stime.Usec)/1e6
+	endCPUTime := float64(usage.Utime.Sec) + float64(usage.Utime.Usec)/1e6 +
+		float64(usage.Stime.Sec) + float64(usage.Stime.Usec)/1e6
+
+	cpuDelta := endCPUTime - startCPUTime
+	if elapsed > 0 {
+		avgCPUPercent = (cpuDelta / elapsed) * 100.0
+	}
+	return peakMemoryMB, avgCPUPercent
 }

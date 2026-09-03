@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS benchmark_runs (
     batch_size INT NOT NULL,              -- batch size
     duration_seconds NUMERIC(10, 3) NOT NULL,
     avg_ops_per_sec NUMERIC(12, 2) NOT NULL,
+    peak_memory_mb NUMERIC(10, 2) DEFAULT 0,
+    avg_cpu_percent NUMERIC(6, 2) DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 
