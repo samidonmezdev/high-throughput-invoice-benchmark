@@ -31,7 +31,7 @@
 **Interfaces:**
 - Produces: `src.config.DatabaseConfig` (dataclass with `host`, `port`, `user`, `password`, `dbname`, `conn_str`), `src.config.get_db_config()` -> `DatabaseConfig`
 
-- [ ] **Step 1: Create requirements.txt and .env.example**
+- [x] **Step 1: Create requirements.txt and .env.example**
 
 ```text
 # requirements.txt
@@ -53,7 +53,7 @@ DEFAULT_BATCH_SIZE=25000
 DEFAULT_PARTITIONS=16
 ```
 
-- [ ] **Step 2: Create SQL definition files**
+- [x] **Step 2: Create SQL definition files**
 
 `sql/schema.sql`:
 ```sql
@@ -86,7 +86,7 @@ ALTER SYSTEM SET work_mem = '64MB';
 SELECT pg_reload_conf();
 ```
 
-- [ ] **Step 3: Write failing test for configuration loader**
+- [x] **Step 3: Write failing test for configuration loader**
 
 ```python
 # tests/test_config.py
@@ -109,12 +109,12 @@ def test_get_db_config_defaults(monkeypatch):
     assert "tester:secret@127.0.0.1:5432/test_invoicedb" in cfg.conn_str
 ```
 
-- [ ] **Step 4: Run test to verify it fails**
+- [x] **Step 4: Run test to verify it fails**
 
 Run: `pytest tests/test_config.py`
 Expected: FAIL (module `src.config` not found)
 
-- [ ] **Step 5: Implement src/config.py**
+- [x] **Step 5: Implement src/config.py**
 
 ```python
 # src/config.py
@@ -152,12 +152,12 @@ def get_db_config() -> DatabaseConfig:
     )
 ```
 
-- [ ] **Step 6: Run test to verify it passes**
+- [x] **Step 6: Run test to verify it passes**
 
 Run: `pytest tests/test_config.py`
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add requirements.txt .env.example sql/ tests/ src/config.py
@@ -180,7 +180,7 @@ git commit -m "feat: add project configuration, dependencies, and sql schemas"
   - `create_secondary_indexes(config: DatabaseConfig) -> None`
   - `get_partition_names(config: DatabaseConfig) -> list[str]`
 
-- [ ] **Step 1: Write failing test for DDL generation logic**
+- [x] **Step 1: Write failing test for DDL generation logic**
 
 ```python
 # tests/test_db_ddl.py
@@ -195,12 +195,12 @@ def test_generate_partition_ddl():
     assert "FOR VALUES WITH (MODULUS 4, REMAINDER 3)" in ddls[3]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_db_ddl.py`
 Expected: FAIL (module `src.db` not found)
 
-- [ ] **Step 3: Implement src/db.py**
+- [x] **Step 3: Implement src/db.py**
 
 ```python
 # src/db.py
@@ -277,12 +277,12 @@ def get_partition_names(config: DatabaseConfig = None) -> List[str]:
             return [r[0] for r in rows]
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/test_db_ddl.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/db.py tests/test_db_ddl.py
@@ -303,7 +303,7 @@ git commit -m "feat: implement database connection and partition schema initiali
   - `calculate_invoice_taxes(items_json: str | list | dict, total_amount: float) -> tuple[str, float, float]`
   - `class ThroughputTracker`
 
-- [ ] **Step 1: Write failing tests for synthetic data generation and tax calculation**
+- [x] **Step 1: Write failing tests for synthetic data generation and tax calculation**
 
 ```python
 # tests/test_utils.py
@@ -345,12 +345,12 @@ def test_generate_synthetic_invoices_tsv():
     assert len(parsed_items) >= 1
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_utils.py`
 Expected: FAIL (module `src.utils` not found)
 
-- [ ] **Step 3: Implement src/utils.py**
+- [x] **Step 3: Implement src/utils.py**
 
 ```python
 # src/utils.py
@@ -468,12 +468,12 @@ class ThroughputTracker:
         }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/test_utils.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/utils.py tests/test_utils.py
@@ -492,7 +492,7 @@ git commit -m "feat: implement high-speed synthetic invoice generator and tax va
 - Consumes: `src.config.DatabaseConfig`, `src.db.init_schema`, `src.utils.generate_synthetic_invoices_tsv`
 - Produces: CLI `python -m src.seed [--total] [--workers] [--batch-size] [--drop-schema] [--defer-indexes]`
 
-- [ ] **Step 1: Write test for seed worker batch execution**
+- [x] **Step 1: Write test for seed worker batch execution**
 
 ```python
 # tests/test_seed_worker.py
@@ -519,12 +519,12 @@ def test_seed_worker_execution():
     assert progress_queue.put.call_count == 2
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_seed_worker.py`
 Expected: FAIL (module `src.seed` not found)
 
-- [ ] **Step 3: Implement src/seed.py**
+- [x] **Step 3: Implement src/seed.py**
 
 ```python
 # src/seed.py
@@ -671,12 +671,12 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/test_seed_worker.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed.py tests/test_seed_worker.py
@@ -695,7 +695,7 @@ git commit -m "feat: implement multiprocessing streaming COPY invoice seeder"
 - Consumes: `src.config.DatabaseConfig`, `src.db.get_partition_names`, `src.utils.calculate_invoice_taxes`
 - Produces: CLI `python -m src.processor [--workers] [--batch-size]`
 
-- [ ] **Step 1: Write test for partition processor batch update logic**
+- [x] **Step 1: Write test for partition processor batch update logic**
 
 ```python
 # tests/test_processor_worker.py
@@ -717,12 +717,12 @@ def test_process_partition_batch():
     assert mock_cur.copy.called
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_processor_worker.py`
 Expected: FAIL (module `src.processor` not found)
 
-- [ ] **Step 3: Implement src/processor.py**
+- [x] **Step 3: Implement src/processor.py**
 
 ```python
 # src/processor.py
@@ -908,12 +908,12 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/test_processor_worker.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/processor.py tests/test_processor_worker.py
@@ -928,11 +928,11 @@ git commit -m "feat: implement partition-parallel streaming calculator and bulk 
 - Create: `README.md`
 - Create: `src/__init__.py`
 
-- [ ] **Step 1: Create src/__init__.py**
+- [x] **Step 1: Create src/__init__.py**
 
 Empty file or package docstring.
 
-- [ ] **Step 2: Create comprehensive README.md**
+- [x] **Step 2: Create comprehensive README.md**
 
 Document:
 1. Prerequisites & setup (`pip install -r requirements.txt`, `.env` configuration).
@@ -941,12 +941,12 @@ Document:
 4. Running the high-throughput calculation engine (`python -m src.processor`).
 5. Performance analysis, OPS metrics, and verification queries.
 
-- [ ] **Step 3: Run complete pytest suite**
+- [x] **Step 3: Run complete pytest suite**
 
 Run: `pytest tests/ -v`
 Expected: All unit tests PASS
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/__init__.py README.md
