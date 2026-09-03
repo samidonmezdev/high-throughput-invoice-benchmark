@@ -49,13 +49,13 @@ def process_partition_batch(
             status VARCHAR(20),
             net_amount NUMERIC(12, 2),
             tax_amount NUMERIC(12, 2)
-        ) ON COMMIT DROP;
+        ) ON COMMIT PRESERVE ROWS;
         """
     )
 
     # Stream batch into temp table via COPY
     with cur.copy(
-        "COPY temp_invoice_batch FROM STDIN WITH (FORMAT csv, DELIMITER E'\\t')"
+        "COPY temp_invoice_batch FROM STDIN WITH (FORMAT text, DELIMITER E'\\t')"
     ) as copy:
         copy.write(buf.getvalue())
 
@@ -90,10 +90,10 @@ def partition_worker(
     try:
         cur = conn.cursor()
         for part in partitions:
-            # Use server-side cursor to stream records efficiently
+            # Use server-side cursor with hold to stream records efficiently
             cursor_name = f"cur_{part}"
             cur.execute(
-                f"DECLARE {cursor_name} NO SCROLL CURSOR FOR SELECT id, total_amount, items FROM {part} WHERE status = 'PENDING';"
+                f"DECLARE {cursor_name} NO SCROLL CURSOR WITH HOLD FOR SELECT id, total_amount, items FROM {part} WHERE status = 'PENDING';"
             )
 
             while True:

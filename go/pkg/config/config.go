@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"strconv"
+	"strings"
 )
 
 type DatabaseConfig struct {
@@ -39,8 +40,33 @@ func getEnvInt(key string, defaultVal int) int {
 	return defaultVal
 }
 
+func loadDotEnv() {
+	candidates := []string{".env", "../.env", "../../.env"}
+	for _, path := range candidates {
+		if data, err := os.ReadFile(path); err == nil {
+			for _, line := range strings.Split(string(data), "\n") {
+				line = strings.TrimSpace(line)
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				parts := strings.SplitN(line, "=", 2)
+				if len(parts) == 2 {
+					k := strings.TrimSpace(parts[0])
+					v := strings.TrimSpace(parts[1])
+					if _, exists := os.LookupEnv(k); !exists {
+						os.Setenv(k, v)
+					}
+				}
+			}
+			return
+		}
+	}
+}
+
 func GetDBConfig() DatabaseConfig {
+	loadDotEnv()
 	workers := getEnvInt("DEFAULT_WORKERS", runtime.NumCPU())
+
 	if workers < 1 {
 		workers = 4
 	}

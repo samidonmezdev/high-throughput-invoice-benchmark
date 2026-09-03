@@ -21,7 +21,7 @@ console = Console()
 
 COPY_SQL = """
 COPY invoices (id, customer_id, invoice_no, total_amount, currency, status, items)
-FROM STDIN WITH (FORMAT csv, DELIMITER E'\\t');
+FROM STDIN WITH (FORMAT text, DELIMITER E'\\t');
 """
 
 
