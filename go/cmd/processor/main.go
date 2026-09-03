@@ -23,6 +23,32 @@ type BatchResult struct {
 	Mismatches int64
 }
 
+type TempInvoiceRow struct {
+	ID        string
+	Status    string
+	NetAmount float64
+	TaxAmount float64
+}
+
+type TempInvoiceBatchSource struct {
+	rows []TempInvoiceRow
+	idx  int
+}
+
+func (s *TempInvoiceBatchSource) Next() bool {
+	s.idx++
+	return s.idx <= len(s.rows)
+}
+
+func (s *TempInvoiceBatchSource) Values() ([]any, error) {
+	r := s.rows[s.idx-1]
+	return []any{r.ID, r.Status, r.NetAmount, r.TaxAmount}, nil
+}
+
+func (s *TempInvoiceBatchSource) Err() error {
+	return nil
+}
+
 func main() {
 	cfg := config.GetDBConfig()
 
@@ -199,7 +225,7 @@ func main() {
 
 					var processed int64
 					var mismatches int64
-					stagingRows := make([][]any, len(batch))
+					stagingRows := make([]TempInvoiceRow, len(batch))
 
 					for i, r := range batch {
 						status, net, tax := invoices.CalculateInvoiceTaxes(r.items, r.totalAmount)
@@ -208,15 +234,16 @@ func main() {
 						} else {
 							mismatches++
 						}
-						stagingRows[i] = []any{r.id, status, net, tax}
+						stagingRows[i] = TempInvoiceRow{ID: r.id, Status: status, NetAmount: net, TaxAmount: tax}
 					}
 
 					// Stream to temp table
+					source := &TempInvoiceBatchSource{rows: stagingRows, idx: 0}
 					_, err = tx.CopyFrom(
 						ctx,
 						pgx.Identifier{"temp_invoice_batch"},
 						[]string{"id", "status", "net_amount", "tax_amount"},
-						pgx.CopyFromRows(stagingRows),
+						source,
 					)
 					if err != nil {
 						fmt.Fprintf(os.Stderr, "Worker %d CopyFrom to temp error: %v\n", workerID, err)
