@@ -4,5 +4,6 @@ __pycache__/
 .pytest_cache/
 .env
 .superpowers/
-bin/
+/bin/
+rust/bin/
 go/bin/

@@ -50,8 +50,14 @@ pub fn calculate_invoice_taxes(items_raw: &serde_json::Value, total_amount: f64)
 }
 
 pub fn generate_synthetic_invoices_tsv(count: usize) -> String {
-    let mut rng = rand::thread_rng();
     let mut buf = String::with_capacity(count * 350);
+    generate_synthetic_invoices_tsv_into(&mut buf, count);
+    buf
+}
+
+pub fn generate_synthetic_invoices_tsv_into(buf: &mut String, count: usize) {
+    use std::fmt::Write;
+    let mut rng = rand::thread_rng();
 
     for _ in 0..count {
         let inv_id = Uuid::new_v4();
@@ -87,11 +93,11 @@ pub fn generate_synthetic_invoices_tsv(count: usize) -> String {
         let total_amount = ((net_sum + tax_sum) * 100.0).round() / 100.0;
         let items_json = serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string());
 
-        buf.push_str(&format!(
-            "{}\t{}\t{}\t{:.2}\t{}\tPENDING\t{}\n",
+        let _ = writeln!(
+            buf,
+            "{}\t{}\t{}\t{:.2}\t{}\tPENDING\t{}",
             inv_id, cust_id, inv_no, total_amount, currency, items_json
-        ));
+        );
     }
-
-    buf
 }
+
