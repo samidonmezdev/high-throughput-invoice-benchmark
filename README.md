@@ -1,119 +1,121 @@
 # High-Throughput (1M Ops/Sec Target) Invoice Processing & Seeding
 
-Ultra-high-throughput invoice ingestion, VAT calculation, and bulk status reconciliation engine in Python connecting directly to PostgreSQL. Built with **hash partitioning**, Python **multiprocessing**, streaming **`COPY` protocols**, and **single-pass set updates**.
+Ultra-high-throughput invoice ingestion, VAT calculation, and bulk status reconciliation engine connecting directly to PostgreSQL. Built with **hash partitioning**, streaming **`COPY` protocols**, and **single-pass set updates**.
+
+Bu repository hem **Python** hem de **Go (Golang)** uygulamalarını içerir:
+- [python/](file:///home/cytechnoware/Desktop/python-multi-process/python): Python 3.10+, `multiprocessing`, `psycopg` v3 streaming `COPY`.
+- [go/](file:///home/cytechnoware/Desktop/python-multi-process/go): Go 1.24+, `goroutines`, `pgx/v5` native `CopyFrom`.
 
 ---
 
-## Architecture Highlights
+## Proje Yapısı
+
+```text
+python-multi-process/
+├── python/                     # Python Uygulaması
+│   ├── src/
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── utils.py
+│   │   ├── seed.py
+│   │   └── processor.py
+│   ├── tests/
+│   ├── sql/
+│   ├── requirements.txt
+│   ├── pytest.ini
+│   └── .env.example
+├── go/                         # Go (Golang) Uygulaması
+│   ├── cmd/
+│   │   ├── seed/main.go        # Yüksek hızlı seeder CLI
+│   │   └── processor/main.go   # Partition-parallel processor CLI
+│   ├── pkg/
+│   │   ├── config/
+│   │   ├── db/
+│   │   └── invoices/
+│   ├── go.mod
+│   ├── go.sum
+│   └── README.md
+├── sql/                        # Ortak Veritabanı Şemaları & Tuning
+│   ├── schema.sql
+│   └── tune_postgres.sql
+└── README.md
+```
+
+---
+
+## Mimari Özellikler
 
 1. **Declarative Hash Partitioning (`PARTITION BY HASH (id)`):**
-   - The master `invoices` table is partitioned into 16–32 physical tables (`invoices_p0` .. `invoices_p15`).
-   - Distributes page buffer locks, write I/O, and autovacuum across multiple tables, preventing single-table lock contention.
+   - Ana `invoices` tablosu 16–32 fiziksel alt tabloya (`invoices_p0` .. `invoices_p15`) bölünür.
+   - Sayfa arabelleği (page buffer) kilitlenmelerini, disk I/O'sunu ve autovacuum yükünü birden fazla tabloya yayar.
 
-2. **Multiprocessing Streaming `COPY` Ingestion (`src.seed`):**
-   - Parallel worker processes generate TSV invoice batches directly in RAM (`io.StringIO`).
-   - Direct streaming into PostgreSQL using `psycopg` binary/text `COPY FROM STDIN` protocol.
-   - Bypasses standard SQL `INSERT` statement parsing overhead and round-trips.
+2. **Streaming `COPY` Ingestion:**
+   - **Python:** Worker süreçleri bellek içinde TSV oluşturup `psycopg` streaming `COPY FROM STDIN` ile aktarır.
+   - **Go:** Goroutine'ler RAM'de batch oluşturup `pgx/v5` native binary/streaming `CopyFrom` ile aktarır.
+   - Klasik SQL `INSERT` ayrıştırma (parsing) ve round-trip maliyetini tamamen ortadan kaldırır.
 
-3. **Partition-Parallel Stream Processing (`src.processor`):**
-   - Dedicated workers stream records per partition using PostgreSQL server-side cursors (`NO SCROLL CURSOR`).
-   - Line-item VAT and total checks performed in memory.
-   - Batch results are streamed via `COPY` into session-level `TEMP TABLE`s and joined in a single-pass `UPDATE ... FROM temp_table` statement.
-
-4. **Zero Heavy Framework Overhead:**
-   - No Celery, Kafka, or heavy ORM overhead. Direct `psycopg` v3 driver implementation.
+3. **Partition-Parallel Stream Processing:**
+   - Her partition için server-side cursor (`NO SCROLL CURSOR`) ile bellek dostu akış.
+   - Kalem bazlı KDV (%1, %10, %20) ve fatura tutarı tutarlılık kontrolü RAM'de yapılır.
+   - Sonuçlar geçici tabloya (`TEMP TABLE`) stream edilip tek seferlik set-based join `UPDATE ... FROM temp_table` ile güncellenir.
 
 ---
 
-## Quickstart & Setup
+## Hızlı Başlangıç
 
-### 1. Prerequisites
-- Python 3.10+
-- PostgreSQL 14+
-
-### 2. Installation
-
-```bash
-# Create and activate virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 3. Environment Configuration
-
-Copy `.env.example` to `.env` and configure your PostgreSQL connection settings:
-
-```bash
-cp .env.example .env
-```
-
-Default variables:
-```env
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=invoicedb
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-DEFAULT_WORKERS=8
-DEFAULT_BATCH_SIZE=25000
-DEFAULT_PARTITIONS=16
-```
-
----
-
-## PostgreSQL Performance Tuning
-
-For maximum write throughput during multi-million row benchmarking, apply the recommended engine parameters in [sql/tune_postgres.sql](file:///home/cytechnoware/Desktop/python-multi-process/sql/tune_postgres.sql):
-
+### Ortak PostgreSQL Tuning (İsteğe Bağlı - Yüksek Performans İçin)
 ```bash
 psql -h localhost -U postgres -d invoicedb -f sql/tune_postgres.sql
 ```
 
-Key optimizations applied:
-- `synchronous_commit = 'off'` (avoids fsync disk stalls on individual batch commits)
-- `wal_buffers = '64MB'` & `max_wal_size = '16GB'`
-- `checkpoint_timeout = '15min'` & `checkpoint_completion_target = '0.9'`
-- `work_mem = '64MB'`
-
 ---
 
-## Usage & Benchmarks
-
-### 1. Zero-State Seeding (Generate & Ingest)
-
-Seed 1,000,000 invoices across 16 hash partitions:
+### 1. Python Uygulaması
 
 ```bash
+cd python
+
+# Sanal ortam ve bağımlılıklar
+python3 -m venv ../.venv
+source ../.venv/bin/activate
+pip install -r requirements.txt
+
+# Seeding (Fatura üretme ve yükleme)
 python -m src.seed --drop-schema --total 1000000 --workers 8 --batch-size 25000 --defer-indexes
-```
 
-CLI Options:
-- `--total`: Number of invoices to generate and stream (default: 1,000,000)
-- `--workers`: Parallel worker processes (default: CPU core count or config)
-- `--batch-size`: Batch size per `COPY` transaction (default: 25,000)
-- `--drop-schema`: Drops existing tables and creates fresh master and partition tables
-- `--defer-indexes`: Builds secondary indexes concurrently *after* ingestion completes
-
-### 2. Running Partition-Parallel Calculation Engine
-
-Process pending invoices, validate VAT and sums, and update statuses:
-
-```bash
+# Processing (KDV doğrulama ve güncelleme)
 python -m src.processor --workers 8 --batch-size 10000
-```
 
-CLI Options:
-- `--workers`: Number of parallel workers assigned to partitions (default: CPU core count or config)
-- `--batch-size`: Batch fetch size per partition cursor (default: 10,000)
+# Testler
+pytest -v
+```
 
 ---
 
-## Verification & SQL Monitoring
+### 2. Go (Golang) Uygulaması
 
-### Check Partition Distribution
+```bash
+cd go
+
+# Derleme
+go build -o bin/seed ./cmd/seed
+go build -o bin/processor ./cmd/processor
+
+# Seeding (Fatura üretme ve yükleme)
+./bin/seed -drop-schema -total 1000000 -workers 8 -batch 25000 -defer-indexes
+
+# Processing (KDV doğrulama ve güncelleme)
+./bin/processor -workers 8 -batch 10000
+
+# Testler
+go test -v ./...
+```
+
+---
+
+## SQL Doğrulama ve İzleme
+
+### Partition Veri Dağılımını Kontrol Etme
 ```sql
 SELECT
     tableoid::regclass AS partition_name,
@@ -123,7 +125,7 @@ GROUP BY tableoid
 ORDER BY tableoid::regclass::text;
 ```
 
-### Check Status Breakdown
+### Durum Dağılımını Kontrol Etme
 ```sql
 SELECT
     status,
@@ -133,14 +135,4 @@ SELECT
     sum(tax_amount) AS sum_tax
 FROM invoices
 GROUP BY status;
-```
-
----
-
-## Running Tests
-
-Execute the full automated test suite with pytest:
-
-```bash
-pytest tests/ -v
 ```
