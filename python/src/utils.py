@@ -47,13 +47,13 @@ def generate_synthetic_invoices_tsv(count: int) -> str:
     buf = io.StringIO()
     base_ts = int(time.time())
 
+    # Pre-generate random pool for speed
     for _ in range(count):
-        inv_id = uuid.uuid4().hex
-        cust_id = uuid.uuid4().hex
+        inv_id = os.urandom(16).hex()
+        cust_id = os.urandom(16).hex()
         inv_no = f"INV-{base_ts}-{random.randint(100000, 999999)}"
         currency = random.choice(FAST_CURRENCIES)
 
-        # Generate 1 to 3 items
         num_items = random.randint(1, 3)
         items = []
         net_sum = 0.0
@@ -64,7 +64,6 @@ def generate_synthetic_invoices_tsv(count: int) -> str:
             tax_rate = random.choice(FAST_TAX_RATES)
             subtotal = round(qty * unit_price, 2)
             tax = round(subtotal * (tax_rate / 100.0), 2)
-
             net_sum += subtotal
             tax_sum += tax
             items.append({
@@ -76,9 +75,7 @@ def generate_synthetic_invoices_tsv(count: int) -> str:
             })
 
         total_amount = round(net_sum + tax_sum, 2)
-        items_json = json.dumps(items)
-
-        # Columns: id, customer_id, invoice_no, total_amount, currency, status, items
+        items_json = json.dumps(items, separators=(',', ':'))
         buf.write(f"{inv_id}\t{cust_id}\t{inv_no}\t{total_amount:.2f}\t{currency}\tPENDING\t{items_json}\n")
 
     return buf.getvalue()
