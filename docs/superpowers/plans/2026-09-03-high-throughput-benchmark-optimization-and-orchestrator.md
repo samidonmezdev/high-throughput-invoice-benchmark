@@ -12,7 +12,7 @@
 - Rust (2021 edition), `tokio-postgres` / `postgres`, `rust_decimal`, `serde`, `serde_json`
 - PostgreSQL 14 (Docker), Grafana 11
 
-**Spec:** [`docs/superpowers/specs/2026-09-03-high-throughput-benchmark-optimization-and-orchestrator-design.md`](file:///home/cytechnoware/Desktop/python-multi-process/docs/superpowers/specs/2026-09-03-high-throughput-benchmark-optimization-and-orchestrator-design.md)
+**Spec:** [`docs/superpowers/specs/2026-09-03-high-throughput-benchmark-optimization-and-orchestrator-design.md`](../specs/2026-09-03-high-throughput-benchmark-optimization-and-orchestrator-design.md)
 
 ## Global Constraints
 

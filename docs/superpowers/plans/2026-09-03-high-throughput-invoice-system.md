@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.10+, PostgreSQL 14+, `psycopg[binary]>=3.1.18`, `python-dotenv>=1.0.1`, `rich>=13.7.1`, `pytest>=8.0.0`.
 
-**Spec:** [2026-09-03-high-throughput-invoice-system-design.md](file:///home/cytechnoware/Desktop/python-multi-process/docs/superpowers/specs/2026-09-03-high-throughput-invoice-system-design.md)
+**Spec:** [2026-09-03-high-throughput-invoice-system-design.md](../specs/2026-09-03-high-throughput-invoice-system-design.md)
 
 ## Global Constraints
 - Target platform: Linux / standard PostgreSQL without required Docker containerization.
