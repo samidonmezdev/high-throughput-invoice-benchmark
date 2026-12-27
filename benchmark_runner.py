@@ -27,9 +27,11 @@ if str(PYTHON_DIR) not in sys.path:
 from src.config import DatabaseConfig, get_db_config  # noqa: E402
 from src.db import get_connection  # noqa: E402
 
-SUPPORTED_ENGINES = ["rust", "go", "python"]
+SUPPORTED_ENGINES = ["rust", "rust_v2", "rust_v3", "go", "python"]
 ENGINE_LABELS = {
-    "rust": "🦀 Rust",
+    "rust": "🦀 Rust (v1)",
+    "rust_v2": "⚡ Rust (v2 Ultra)",
+    "rust_v3": "🚀 Rust (v3 Apex)",
     "go": "🐹 Go",
     "python": "🐍 Python",
 }
@@ -128,15 +130,12 @@ def ensure_binaries(
     root = repo_root or REPO_ROOT
     console = Console()
 
-    if "rust" in engines:
+    if any(e in engines for e in ["rust", "rust_v2", "rust_v3"]):
         rust_dir = root / "rust"
         bin_dir = rust_dir / "bin"
-        seed_bin = bin_dir / "seed"
-        proc_bin = bin_dir / "processor"
+        all_bins = ["seed", "processor", "seed_v2", "processor_v2", "seed_v3", "processor_v3"]
 
-        needs_build = rebuild or not (
-            os.path.exists(seed_bin) and os.path.exists(proc_bin)
-        )
+        needs_build = rebuild or any(not (bin_dir / b).exists() for b in all_bins)
         if needs_build:
             console.print(
                 "[bold yellow]Building Rust binaries in release mode...[/bold yellow]"
@@ -148,15 +147,12 @@ def ensure_binaries(
                 check=True,
             )
             os.makedirs(str(bin_dir), exist_ok=True)
-            shutil.copy2(
-                str(rust_dir / "target" / "release" / "seed"), str(seed_bin)
-            )
-            shutil.copy2(
-                str(rust_dir / "target" / "release" / "processor"),
-                str(proc_bin),
-            )
-            os.chmod(str(seed_bin), 0o755)
-            os.chmod(str(proc_bin), 0o755)
+            for b in all_bins:
+                src = rust_dir / "target" / "release" / b
+                if src.exists():
+                    dst = bin_dir / b
+                    shutil.copy2(str(src), str(dst))
+                    os.chmod(str(dst), 0o755)
             console.print(
                 "[bold green]Rust binaries compiled successfully.[/bold green]"
             )
@@ -311,9 +307,12 @@ def run_engine(
         )
     )
 
-    if engine == "rust":
+    if engine in ["rust", "rust_v2", "rust_v3"]:
+        bin_suffix = "_v3" if engine == "rust_v3" else ("_v2" if engine == "rust_v2" else "")
+        seed_bin_name = f"seed{bin_suffix}"
+        proc_bin_name = f"processor{bin_suffix}"
         seed_cmd = [
-            str(root / "rust" / "bin" / "seed"),
+            str(root / "rust" / "bin" / seed_bin_name),
             "--drop-schema",
             "--defer-indexes",
             "--total",
@@ -327,7 +326,7 @@ def run_engine(
             seed_cmd.extend(["--max-cpus", str(args.max_cpus)])
 
         process_cmd = [
-            str(root / "rust" / "bin" / "processor"),
+            str(root / "rust" / "bin" / proc_bin_name),
             "--workers",
             str(args.workers),
             "--batch-size",

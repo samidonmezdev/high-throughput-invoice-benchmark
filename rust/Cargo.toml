@@ -11,6 +11,22 @@ path = "src/bin/seed.rs"
 name = "processor"
 path = "src/bin/processor.rs"
 
+[[bin]]
+name = "seed_v2"
+path = "src/bin/seed_v2.rs"
+
+[[bin]]
+name = "processor_v2"
+path = "src/bin/processor_v2.rs"
+
+[[bin]]
+name = "seed_v3"
+path = "src/bin/seed_v3.rs"
+
+[[bin]]
+name = "processor_v3"
+path = "src/bin/processor_v3.rs"
+
 [dependencies]
 postgres = { version = "0.19", features = ["with-serde_json-1"] }
 postgres-types = { version = "0.2", features = ["with-uuid-1", "with-serde_json-1"] }
@@ -25,6 +41,9 @@ clap = { version = "4", features = ["derive"] }
 dotenvy = "0.15"
 libc = "0.2"
 indicatif = "0.17"
+fastrand = "2.0"
+mimalloc = { version = "0.1", default-features = false }
+itoa = "1.0"
 
 [profile.release]
 opt-level = 3
